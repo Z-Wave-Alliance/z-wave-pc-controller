@@ -269,8 +269,8 @@ namespace ZWaveController.Models
                     }
                 }
             }
-            _device.Disconnect();
-            _device.Dispose();
+            _device?.Disconnect();
+            _device?.Dispose();
             _device = null;
             OnDeviceInitFailed();
             return CommunicationStatuses.Failed;
@@ -293,7 +293,7 @@ namespace ZWaveController.Models
                 {
                     ApplicationModel.ConfigurationItem.FillNodes(null);
                     ApplicationModel.ConfigurationItem.PreKitting.ProvisioningList.Clear();
-                    ApplicationModel.NotifyControllerChanged(NotifyProperty.ToggleSource, new { SourceId = ApplicationModel.DataSource.SourceId, IsActive = false });
+                    ApplicationModel.NotifyControllerChanged(NotifyProperty.ToggleSource, new { SourceId = ApplicationModel.DataSource?.SourceId, IsActive = false });
                 });
                 ApplicationModel.Controller = null;
                 CommandsFactory.CurrentSourceId = null;
