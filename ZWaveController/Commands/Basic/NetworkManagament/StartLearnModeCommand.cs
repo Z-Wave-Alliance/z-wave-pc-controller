@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // SPDX-FileCopyrightText: Silicon Laboratories Inc. <https://www.silabs.com>
+// SPDX-FileCopyrightText: Z-Wave Alliance <https://z-wavealliance.org>
 ﻿using ZWave.BasicApplication.Enums;
 using ZWave.Enums;
 using ZWaveController.Enums;
@@ -33,7 +34,14 @@ namespace ZWaveController.Commands
 
         protected override void ExecuteInner(object param)
         {
-            ControllerSession.SetLearnMode(LearnMode, out _token);
+            if (ControllerSession.SetLearnMode(LearnMode, out _token) == null)
+            {
+                // The Learn Mode did not start, so there is nothing that finished.
+                ApplicationModel.LastCommandExecutionResult = CommandExecutionResult.Failed;
+
+                return;
+            }
+
             ApplicationModel.Invoke(() => ApplicationModel.NotifyControllerChanged(NotifyProperty.CommandSucceeded, new NotifyCommandData { CommandName = nameof(StartLearnModeCommand), Message = $"{LearnMode.ToString()} Mode Finished"}));
         }
     }
