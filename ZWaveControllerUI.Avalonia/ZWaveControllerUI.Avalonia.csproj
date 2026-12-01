@@ -3,7 +3,7 @@
 SPDX-License-Identifier: BSD-3-Clause
 SPDX-FileCopyrightText: Z-Wave Alliance <https://z-wavealliance.org>
 -->
-<!-- Native (non-Wine) GNU/Linux front end of the Z-Wave PC Controller, built on Avalonia.
+<!-- Native (non-Wine) GNU/Linux and macOS front end of the Z-Wave PC Controller, built on Avalonia.
      The view models are compiled straight from ..\ZWaveControllerUI so both front ends share them. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
@@ -56,8 +56,17 @@ SPDX-FileCopyrightText: Z-Wave Alliance <https://z-wavealliance.org>
 
   <!-- Native S2 crypto and Z/IP transport. The referenced libraries only pick these up for an explicit
        RuntimeIdentifier, which project references do not receive, so the app carries them itself. -->
-  <ItemGroup>
+  <PropertyGroup>
+    <TargetsMacOS Condition="$(RuntimeIdentifier.StartsWith('osx')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('OSX')))">true</TargetsMacOS>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetsMacOS)' != 'true'">
     <None Include="..\z-wave-tools-core\z-wave-blobs\z-wave-tools-core\CryptoLibraryS2\linux\libs2crypto64.so" Link="libs2crypto64.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\z-wave-tools-core\z-wave-blobs\z-wave-tools-core\ZipTransport\linux\libziptrans64.so" Link="libziptrans64.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- libs2crypto64.dylib is universal (x86_64 and arm64). libziptrans64.dylib is x86_64 only, so Z/IP is not
+       available to an arm64 process. -->
+  <ItemGroup Condition="'$(TargetsMacOS)' == 'true'">
+    <None Include="..\z-wave-tools-core\z-wave-blobs\z-wave-tools-core\CryptoLibraryS2\osx\libs2crypto64.dylib" Link="libs2crypto64.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\z-wave-tools-core\z-wave-blobs\z-wave-tools-core\ZipTransport\osx\libziptrans64.dylib" Condition="'$(RuntimeIdentifier)' == 'osx-x64'" Link="libziptrans64.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
