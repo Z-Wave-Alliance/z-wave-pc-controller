@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: BSD-3-Clause
-SPDX-FileCopyrightText: 2024 Z-Wave Alliance
+SPDX-FileCopyrightText: Z-Wave Alliance <https://z-wavealliance.org>
 -->
 
 <!--
@@ -47,5 +47,5 @@ SPDX-FileCopyrightText: 2024 Z-Wave Alliance
 - [ ] I agree to the [Developer Certificate of Origin][dco]
 - [ ] I have cleaned up my commits
 
-[contribution-guidelines]: https://github.com/Z-Wave-Alliance/OSWG/blob/main/contribution_guidelines.md
-[dco]: https://github.com/Z-Wave-Alliance/OSWG/blob/main/developer_certificate_of_origin.md
+[contribution-guidelines]: https://github.com/Z-Wave-Alliance/open-source-working-group/blob/main/CONTRIBUTING.md
+[dco]: https://github.com/Z-Wave-Alliance/open-source-working-group/blob/main/developer_certificate_of_origin.md
