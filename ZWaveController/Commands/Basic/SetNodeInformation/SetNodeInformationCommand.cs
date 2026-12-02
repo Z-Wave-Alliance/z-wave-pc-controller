@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // SPDX-FileCopyrightText: Silicon Laboratories Inc. <https://www.silabs.com>
+// SPDX-FileCopyrightText: Z-Wave Alliance <https://z-wavealliance.org>
 ﻿using System.Linq;
 using ZWave.CommandClasses;
 using ZWave.Enums;
@@ -44,6 +45,9 @@ namespace ZWaveController.Commands
                 OrderBy(x => x != COMMAND_CLASS_ZWAVEPLUS_INFO_V2.ID).
                 Distinct().
                 ToArray();
+            // The dialog gives the user no control of the order, so both could land behind the Command Class mark.
+            commandClasses = ControllerSession.NodeInformationService.PlaceSecurityCommandClasses(
+                commandClasses, commandClasses.Contains(COMMAND_CLASS_SECURITY.ID), commandClasses.Contains(COMMAND_CLASS_SECURITY_2.ID));
             var deviceOption = (DeviceOptions)ApplicationModel.SetNodeInformationModel.DeviceOption;
             if (ApplicationModel.SetNodeInformationModel.IsListening)
             {

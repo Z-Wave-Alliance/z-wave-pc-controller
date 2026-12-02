@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // SPDX-FileCopyrightText: Silicon Laboratories Inc. <https://www.silabs.com>
+// SPDX-FileCopyrightText: Z-Wave Alliance <https://z-wavealliance.org>
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -172,13 +173,8 @@ namespace ZWaveController.Commands
             {
                 var commandClasses = ApplicationModel.Controller.Network.GetCommandClasses(ApplicationModel.Controller.Network.NodeTag);
                 var sett = ApplicationModel.ConfigurationItem.SecuritySettings;
-                commandClasses = sett.IsEnabledS0 ?
-                    commandClasses.Concat(new byte[] { COMMAND_CLASS_SECURITY.ID }).Distinct().ToArray() :
-                    commandClasses.Where(x => x != COMMAND_CLASS_SECURITY.ID).ToArray();
-
-                commandClasses = (sett.IsEnabledS2_UNAUTHENTICATED || sett.IsEnabledS2_AUTHENTICATED || sett.IsEnabledS2_ACCESS) ?
-                    commandClasses.Concat(new byte[] { COMMAND_CLASS_SECURITY_2.ID }).Distinct().ToArray() :
-                    commandClasses.Where(x => x != COMMAND_CLASS_SECURITY_2.ID).ToArray();
+                bool hasSecurity2 = sett.IsEnabledS2_UNAUTHENTICATED || sett.IsEnabledS2_AUTHENTICATED || sett.IsEnabledS2_ACCESS;
+                commandClasses = ControllerSession.NodeInformationService.PlaceSecurityCommandClasses(commandClasses, sett.IsEnabledS0, hasSecurity2);
                 ApplicationModel.NotifyControllerChanged(NotifyProperty.ControllerInfo | NotifyProperty.NodesList);
 
                 ApplicationModel.Controller.Network.SetCommandClasses(commandClasses);

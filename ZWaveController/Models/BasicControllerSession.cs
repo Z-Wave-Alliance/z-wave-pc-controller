@@ -1859,23 +1859,15 @@ namespace ZWaveController.Models
                 var ret = (SetLearnModeResult)token.WaitCompletedSignal();
                 ApplicationModel.DskPinDialog.Close();
                 Update(false);
-                List<byte> cmdClasses = new List<byte>();
                 var cc = _device.Network.GetCommandClasses(_device.Network.NodeTag);
                 if (cc != null)
                 {
-                    cmdClasses.AddRange(cc.Where(x => x != COMMAND_CLASS_SECURITY.ID && x != COMMAND_CLASS_SECURITY_2.ID).ToArray());
-                    if (_device.Network.IsEnabledS0)
-                    {
-                        cmdClasses.Add(COMMAND_CLASS_SECURITY.ID);
-                    }
-                    // CC:009F.01.00.21.008 : A supporting node MUST always advertise the Security 2 Command Class in its NIF, 
+                    // CC:009F.01.00.21.008 : A supporting node MUST always advertise the Security 2 Command Class in its NIF,
                     // regardless of the inclusion status and security bootstrapping outcome.
-                    if (_device.Network.IsEnabledS2_UNAUTHENTICATED || _device.Network.IsEnabledS2_AUTHENTICATED || _device.Network.IsEnabledS2_ACCESS)
-                    {
-                        cmdClasses.Add(COMMAND_CLASS_SECURITY_2.ID);
-                    }
-                    //
-                    _device.Network.SetCommandClasses(cmdClasses.ToArray());
+                    bool hasSecurity2 = _device.Network.IsEnabledS2_UNAUTHENTICATED || _device.Network.IsEnabledS2_AUTHENTICATED
+                        || _device.Network.IsEnabledS2_ACCESS;
+                    _device.Network.SetCommandClasses(
+                        NodeInformationService.PlaceSecurityCommandClasses(cc, _device.Network.IsEnabledS0, hasSecurity2));
                 }
 
                 if (ret != null && (ret || ret.LearnModeStatus != LearnModeStatuses.None))
@@ -2022,20 +2014,11 @@ namespace ZWaveController.Models
                         Logger.LogWarning("Watchdog started.");
                     }
                     Update(isDefaultCommandClasses);
-                    List<byte> cmdClasses = new List<byte>();
                     var cc = _device.Network.GetCommandClasses(_device.Network.NodeTag);
                     if (cc != null)
                     {
-                        cmdClasses.AddRange(cc.Where(x => x != COMMAND_CLASS_SECURITY.ID && x != COMMAND_CLASS_SECURITY_2.ID).ToArray());
-                        if (_device.Network.HasSecurityScheme(SecuritySchemes.S0))
-                        {
-                            cmdClasses.Add(COMMAND_CLASS_SECURITY.ID);
-                        }
-                        if (_device.Network.HasSecurityScheme(SecuritySchemeSet.ALLS2))
-                        {
-                            cmdClasses.Add(COMMAND_CLASS_SECURITY_2.ID);
-                        }
-                        _device.Network.SetCommandClasses(cmdClasses.ToArray());
+                        _device.Network.SetCommandClasses(NodeInformationService.PlaceSecurityCommandClasses(
+                            cc, _device.Network.HasSecurityScheme(SecuritySchemes.S0), _device.Network.HasSecurityScheme(SecuritySchemeSet.ALLS2)));
                     }
                     SetNodeInformation(out token);
                     SaveSecurityKeys(true);
