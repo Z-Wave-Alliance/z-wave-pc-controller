@@ -14,6 +14,21 @@ namespace ZWaveController.Interfaces
         bool IsSuppressMulticastFollowUp { get; set; }
         bool IsForceMulticastEnabled { get; set; }
         bool IsCrc16Enabled { get; set; }
+        /// <summary>
+        /// Sends a singlecast in a Wake On Critical Message Notify Command, which is added outside of all other
+        /// encapsulations, including S2. Ignored if IsWakeOnCriticalMessageAvailable is false.
+        /// </summary>
+        bool IsWakeOnCriticalMessageEnabled { get; set; }
+        /// <summary>
+        /// True if the Wake On Critical Message Notify Command can be applied. It is singlecast only
+        /// (CC:008D.01.04.11.009), so it is not available for broadcast, multicast (forced or with more than one
+        /// selected node) and Serial API frames.
+        /// </summary>
+        bool IsWakeOnCriticalMessageAvailable { get; }
+        /// <summary>
+        /// Severity of the Wake On Critical Message Notify Command (1..7).
+        /// </summary>
+        byte WakeOnCriticalMessageSeverity { get; set; }
         bool IsExpectCommand { get; set; }
         KeyValuePair<byte, byte> ExpectedCommand { get; set; }
         bool IsSupervisionGetEnabled { get; set; }

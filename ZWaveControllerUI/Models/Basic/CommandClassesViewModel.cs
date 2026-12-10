@@ -65,6 +65,7 @@ namespace ZWaveControllerUI.Models
             {
                 _isForceMulticastEnabled = value;
                 Notify("IsForceMulticastEnabled");
+                Notify(nameof(IsWakeOnCriticalMessageAvailable));
             }
         }
 
@@ -76,6 +77,28 @@ namespace ZWaveControllerUI.Models
             {
                 _isCrc16Enabled = value;
                 Notify("IsCrc16Enabled");
+            }
+        }
+
+        private bool _isWakeOnCriticalMessageEnabled;
+        public bool IsWakeOnCriticalMessageEnabled
+        {
+            get { return _isWakeOnCriticalMessageEnabled; }
+            set
+            {
+                _isWakeOnCriticalMessageEnabled = value;
+                Notify(nameof(IsWakeOnCriticalMessageEnabled));
+            }
+        }
+
+        private byte _wakeOnCriticalMessageSeverity = 1;
+        public byte WakeOnCriticalMessageSeverity
+        {
+            get { return _wakeOnCriticalMessageSeverity; }
+            set
+            {
+                _wakeOnCriticalMessageSeverity = value;
+                Notify(nameof(WakeOnCriticalMessageSeverity));
             }
         }
 
@@ -156,6 +179,7 @@ namespace ZWaveControllerUI.Models
             {
                 _secureType = value;
                 Notify("SecureType");
+                Notify(nameof(IsWakeOnCriticalMessageAvailable));
             }
         }
 
@@ -253,8 +277,22 @@ namespace ZWaveControllerUI.Models
             {
                 _selectedNodeItems = value;
                 Notify("SelectedNodeItems");
+                Notify(nameof(IsWakeOnCriticalMessageAvailable));
             }
         }
+
+        /// <summary>
+        /// Severities selectable for the Wake On Critical Message Notify Command.
+        /// </summary>
+        public byte[] WakeOnCriticalMessageSeverities { get; } = { 1, 2, 3, 4, 5, 6, 7 };
+
+        /// <summary>
+        /// The Wake On Critical Message Notify Command is singlecast only (CC:008D.01.04.11.009), so it can't be selected for broadcast,
+        /// multicast (forced or with more than one selected node) and Serial API frames.
+        /// </summary>
+        public bool IsWakeOnCriticalMessageAvailable =>
+            SecureType != SecureType.Broadcast && SecureType != SecureType.SerialApi &&
+            !IsForceMulticastEnabled && !(SelectedNodeItems?.Count > 1);
 
         internal CommandClass LastSelectedCommandClassRefItem { get; set; }
         internal GenericDevice LastSelectedGenericDeviceClassRefItem { get; set; }
@@ -416,6 +454,7 @@ namespace ZWaveControllerUI.Models
                     SelectedNodeItems.Add(item.Item);
                 }
             }
+            Notify(nameof(IsWakeOnCriticalMessageAvailable));
         }
 
         public void FillCommandClassesViewModel(PayloadItem payloadItem)
@@ -425,6 +464,8 @@ namespace ZWaveControllerUI.Models
 
             Payload = payloadItem.Payload;
             IsCrc16Enabled = payloadItem.IsCrc16Enabled;
+            IsWakeOnCriticalMessageEnabled = payloadItem.IsWakeOnCriticalMessageEnabled;
+            WakeOnCriticalMessageSeverity = payloadItem.WakeOnCriticalMessageSeverity;
             IsSuppressMulticastFollowUp = payloadItem.IsSuppressMulticastFollowUp;
             IsForceMulticastEnabled = payloadItem.IsForceMulticastEnabled;
             IsSupervisionGetEnabled = payloadItem.IsSupervisionGetEnabled;
@@ -562,6 +603,8 @@ namespace ZWaveControllerUI.Models
             ICommandClassesModel ret = new CommandClassesViewModel(ApplicationModel);
             ret.Payload = ApplicationModel.CommandClassesModel.Payload;
             ret.IsCrc16Enabled = ApplicationModel.CommandClassesModel.IsCrc16Enabled;
+            ret.IsWakeOnCriticalMessageEnabled = ApplicationModel.CommandClassesModel.IsWakeOnCriticalMessageEnabled;
+            ret.WakeOnCriticalMessageSeverity = ApplicationModel.CommandClassesModel.WakeOnCriticalMessageSeverity;
             ret.IsSuppressMulticastFollowUp = ApplicationModel.CommandClassesModel.IsSuppressMulticastFollowUp;
             ret.IsForceMulticastEnabled = ApplicationModel.CommandClassesModel.IsForceMulticastEnabled;
             ret.IsSupervisionGetEnabled = ApplicationModel.CommandClassesModel.IsSupervisionGetEnabled;

@@ -658,6 +658,13 @@
                 <StackPanel Margin="2" DockPanel.Dock="Top">
                     <WrapPanel>
                         <CheckBox Content="CRC16, " IsChecked="{Binding Path=IsCrc16Enabled}" AutomationProperties.AutomationId="ID_CHK_CRC16"/>
+                        <!-- The Notify Command is singlecast only: disabled for broadcast, multicast and Serial API frames. -->
+                        <StackPanel Orientation="Horizontal" IsEnabled="{Binding IsWakeOnCriticalMessageAvailable}">
+                            <CheckBox Content="Wake On Critical Message (Severity " IsChecked="{Binding Path=IsWakeOnCriticalMessageEnabled}" AutomationProperties.AutomationId="ID_CHK_WAKE_ON_CRITICAL_MESSAGE"/>
+                            <ComboBox ItemsSource="{Binding WakeOnCriticalMessageSeverities}" SelectedItem="{Binding WakeOnCriticalMessageSeverity, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsWakeOnCriticalMessageEnabled}" MinWidth="40" AutomationProperties.AutomationId="ID_CMB_WAKE_ON_CRITICAL_MESSAGE_SEVERITY"/>
+                            <TextBlock VerticalAlignment="Center">), </TextBlock>
+                        </StackPanel>
                         <CheckBox Content="Suppress Multicast Follow up, " IsChecked="{Binding Path=IsSuppressMulticastFollowUp}" AutomationProperties.AutomationId="ID_CHK_SUPPRESS_MULTICAST_FOLLOW_UP"/>
                         <CheckBox Content="Force Multicast, " IsChecked="{Binding Path=IsForceMulticastEnabled}" AutomationProperties.AutomationId="ID_CHK_FORCE_MULTICAST"/>
                         <StackPanel Orientation="Horizontal">
