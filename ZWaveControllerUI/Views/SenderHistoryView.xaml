@@ -74,6 +74,26 @@
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
 
+                        <GridViewColumn Width="30">
+                            <GridViewColumnHeader Content="WCM" ToolTip="Wake On Critical Message Severity"/>
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock HorizontalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="{x:Type TextBlock}">
+                                                <Setter Property="Text" Value=""/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Item.PayloadItem.IsWakeOnCriticalMessageEnabled}" Value="True">
+                                                        <Setter Property="Text" Value="{Binding Item.PayloadItem.WakeOnCriticalMessageSeverity}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+
                         <GridViewColumn Width="25">
                             <GridViewColumnHeader Content="MFU" ToolTip="Is Suppress Multicast Follow Up"/>
                             <GridViewColumn.CellTemplate>

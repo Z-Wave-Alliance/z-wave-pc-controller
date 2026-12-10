@@ -207,8 +207,10 @@ namespace ZWaveController.Models
         //    return RequestData(node, txData, ref rxData, timeoutMs, null, token);
         //}
 
-        public ActionResult RequestData(NodeTag node, byte[] txData, ref byte[] rxData, int timeoutMs, Action sendDataSubstituteCallback, ActionToken token)
+        public ActionResult RequestData(NodeTag node, byte[] txData, ref byte[] rxData, int timeoutMs, Action sendDataSubstituteCallback, ActionToken token,
+            byte? wakeOnCriticalMessageSeverity = null)
         {
+            LogWakeOnCriticalMessageNotSupported(wakeOnCriticalMessageSeverity);
             if (node.EndPointId > 0)
             {
                 var multiChannelCmd = new COMMAND_CLASS_MULTI_CHANNEL_V3.MULTI_CHANNEL_CMD_ENCAP();
@@ -1581,9 +1583,19 @@ namespace ZWaveController.Models
             return ret;
         }
 
-        public ActionResult SendData(NodeTag node, byte[] data, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false)
+        public ActionResult SendData(NodeTag node, byte[] data, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false,
+            byte? wakeOnCriticalMessageSeverity = null)
         {
+            LogWakeOnCriticalMessageNotSupported(wakeOnCriticalMessageSeverity);
             return SendData(node, data, token);
+        }
+
+        private void LogWakeOnCriticalMessageNotSupported(byte? wakeOnCriticalMessageSeverity)
+        {
+            if (wakeOnCriticalMessageSeverity != null)
+            {
+                Logger.Log("Wake On Critical Message not implemented for ZIP, sent without Notify Command");
+            }
         }
 
         public ActionResult SendData(NodeTag[] nodeIds, byte[] data, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false)
@@ -3128,6 +3140,9 @@ namespace ZWaveController.Models
                 Version = ccVersion,
                 //Send Data options:
                 IsCrc16Enabled = model.IsCrc16Enabled,
+                // The check box keeps its state while it is disabled, so store it only if the option is applied.
+                IsWakeOnCriticalMessageEnabled = model.IsWakeOnCriticalMessageEnabled && model.IsWakeOnCriticalMessageAvailable,
+                WakeOnCriticalMessageSeverity = model.WakeOnCriticalMessageSeverity,
                 IsSuppressMulticastFollowUp = model.IsSuppressMulticastFollowUp,
                 IsForceMulticastEnabled = model.IsForceMulticastEnabled,
                 IsSupervisionGetEnabled = model.IsSupervisionGetEnabled,
