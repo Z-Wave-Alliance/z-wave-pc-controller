@@ -300,11 +300,13 @@ namespace ZWaveController.Models
             }
         }
 
-        public ActionResult SendData(NodeTag node, byte[] txData, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false)
+        public ActionResult SendData(NodeTag node, byte[] txData, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false,
+            byte? wakeOnCriticalMessageSeverity = null)
         {
             SubstituteSettings substituteSettings = new SubstituteSettings();
             substituteSettings.S0MaxBytesPerFrameSize = maxBytesPerFrame;
             substituteSettings.SubstituteFlags = substituteFlag;
+            substituteSettings.WakeOnCriticalMessageSeverity = GetWakeOnCriticalMessageSeverity(node, substituteFlag, wakeOnCriticalMessageSeverity);
             return SendDataInternal(node, txData, substituteSettings, ControllerSessionsContainer.Config.TxOptions, token, isMultiChanelProcessed);
         }
 
@@ -377,7 +379,7 @@ namespace ZWaveController.Models
             if (txData != null && txData.Length > 0)
             {
                 var command = ApplicationModel.ZWaveDefinition.ParseApplicationStringName(txData);
-                var caption = "Send " + command + " to node " + node;
+                var caption = "Send " + command + " to node " + node + GetWakeOnCriticalMessageCaption(substituteSettings?.WakeOnCriticalMessageSeverity);
                 if (!node.IsBitAddress && node.Id != 0xFF && _device.Network.GetCommandClasses(node) == null && !_device.IsEndDeviceApi)
                 {
                     RequestNodeInfo(node, token);
@@ -458,7 +460,48 @@ namespace ZWaveController.Models
             return RequestData(node, txData, ref rxData, timeoutMs, null, token);
         }
 
-        public ActionResult RequestData(NodeTag node, byte[] txData, ref byte[] rxData, int timeoutMs, Action sendDataSubstituteCallback, ActionToken token)
+        /// <summary>
+        /// Text added to the log caption of a frame sent in a Wake On Critical Message Notify Command.
+        /// </summary>
+        private static string GetWakeOnCriticalMessageCaption(byte? wakeOnCriticalMessageSeverity)
+        {
+            return wakeOnCriticalMessageSeverity is byte severity ?
+                $" in Wake On Critical Message Notify (severity {severity})" : string.Empty;
+        }
+
+        /// <summary>
+        /// Returns the severity, or null if the frame is sent with S0: The Notify Command must not be used with S0
+        /// (CC:008D.01.00.21.006), and the S0 tasks of the SecurityManager don't pass the severity on.
+        /// </summary>
+        private byte? GetWakeOnCriticalMessageSeverity(NodeTag node, SubstituteFlags substituteFlag, byte? wakeOnCriticalMessageSeverity)
+        {
+            if (wakeOnCriticalMessageSeverity != null && IsSentWithS0(node, substituteFlag))
+            {
+                Logger.Log("Wake On Critical Message not allowed with S0 (CC:008D.01.00.21.006), sent without Notify Command");
+                return null;
+            }
+            return wakeOnCriticalMessageSeverity;
+        }
+
+        /// <summary>
+        /// Follows the scheme selection of the SecurityManager for a singlecast (S2 before S0), without its
+        /// SendDataSubstitutionCallback.
+        /// </summary>
+        private bool IsSentWithS0(NodeTag node, SubstituteFlags substituteFlag)
+        {
+            var network = _device.Network;
+            if (substituteFlag.HasFlag(SubstituteFlags.DenySecurity) || !network.HasSecurityScheme(SecuritySchemes.S0))
+            {
+                return false;
+            }
+            bool useSecurity = substituteFlag.HasFlag(SubstituteFlags.UseSecurity);
+            bool isS2 = network.HasSecurityScheme(SecuritySchemeSet.ALLS2) &&
+                (useSecurity || network.HasSecurityScheme(node, SecuritySchemeSet.ALLS2));
+            return !isS2 && (useSecurity || network.HasSecurityScheme(node, SecuritySchemes.S0));
+        }
+
+        public ActionResult RequestData(NodeTag node, byte[] txData, ref byte[] rxData, int timeoutMs, Action sendDataSubstituteCallback, ActionToken token,
+            byte? wakeOnCriticalMessageSeverity = null)
         {
             if (_device.Network.GetCommandClasses(node) == null && !_device.IsEndDeviceApi)
             {
@@ -497,6 +540,13 @@ namespace ZWaveController.Models
             }
             RequestDataOperation operation = new RequestDataOperation(_device.Network, NodeTag.Empty, node, txData, ControllerSessionsContainer.Config.TxOptions, rxData, 2, timeoutMs);
             operation.SendDataSubstituteCallback = sendDataSubstituteCallback;
+            wakeOnCriticalMessageSeverity = GetWakeOnCriticalMessageSeverity(node, SubstituteFlags.None, wakeOnCriticalMessageSeverity);
+            if (wakeOnCriticalMessageSeverity != null)
+            {
+                // Passed on to the SendData of the request, which the WakeOnCriticalMessageManager wraps.
+                operation.SubstituteSettings = new SubstituteSettings { WakeOnCriticalMessageSeverity = wakeOnCriticalMessageSeverity };
+                Logger.Log($"Request {ApplicationModel.ZWaveDefinition.ParseApplicationStringName(txData)} from node {node}{GetWakeOnCriticalMessageCaption(wakeOnCriticalMessageSeverity)}");
+            }
             token = _device.ExecuteAsync(operation, null);
             var res = (RequestDataResult)token.WaitCompletedSignal();
             rxData = res.Command;
@@ -3258,7 +3308,7 @@ namespace ZWaveController.Models
         {
             _listenDataToken = _device.ListenData((x) =>
             {
-                LogCommand(x.SrcNode, x.Command, x.SecurityScheme, true);
+                LogCommand(x.SrcNode, x.Command, x.SecurityScheme, true, x.WakeOnCriticalMessageSeverity);
                 if (WakeUpNodesService != null)
                 {
                     if (x.Command != null && x.Command.Length > 1 &&
@@ -4140,6 +4190,9 @@ namespace ZWaveController.Models
 
                 var crc16EncapManager = new Crc16EncapManager(_device.Network);
                 _device.SessionClient.AddSubstituteManager(crc16EncapManager);
+                // Wraps frames sent with a severity in a Wake On Critical Message Notify Command and removes the Notify
+                // Command from received frames. The SessionClient applies it as the outermost layer, outside of S2.
+                _device.SessionClient.AddSubstituteManager(new WakeOnCriticalMessageManager(_device.Network));
                 var supervisionManager = new SupervisionManager(_device.Network, (node, data) =>
                 {
                     if (node.Id > 0x00 && node.Id != 0xFF)
@@ -4788,7 +4841,9 @@ namespace ZWaveController.Models
         {
             return new LogAction(this, caption, busyText, token, logRawData);
         }
-        public void LogCommand(NodeTag srcNode, byte[] data, SecuritySchemes scheme, bool isIncome)
+        /// <param name="wakeOnCriticalMessageSeverity">severity of the Wake On Critical Message Notify Command the command was
+        /// received in, or null</param>
+        public void LogCommand(NodeTag srcNode, byte[] data, SecuritySchemes scheme, bool isIncome, byte? wakeOnCriticalMessageSeverity = null)
         {
             if (srcNode.Id > 0 && data != null && data.Length > 0)
             {
@@ -4833,7 +4888,9 @@ namespace ZWaveController.Models
                 {
                     schemeStr = string.Empty;
                 }
-                logMsg = string.Format("{0}{1} {2}{3}", isIncome ? "Rx" : "Tx", schemeStr, commandName, cmdInfo);
+                string wakeOnCriticalMessageStr = wakeOnCriticalMessageSeverity is byte severity ?
+                    $" [Wake On Critical Message, severity {severity}]" : string.Empty;
+                logMsg = string.Format("{0}{1}{2} {3}{4}", isIncome ? "Rx" : "Tx", schemeStr, wakeOnCriticalMessageStr, commandName, cmdInfo);
                 ApplicationModel.Invoke(() => { Logger.Log(logMsg, new LogSettings() { Level = Utils.UI.Enums.LogLevels.Text }, new LogRawData() { RawData = data, SecuritySchemes = (byte)scheme, SourceId = srcNode.Id }); });
             }
         }
@@ -5020,6 +5077,9 @@ namespace ZWaveController.Models
                 Version = ccVersion,
                 //Send Data options:
                 IsCrc16Enabled = model.IsCrc16Enabled,
+                // The check box keeps its state while it is disabled, so store it only if the option is applied.
+                IsWakeOnCriticalMessageEnabled = model.IsWakeOnCriticalMessageEnabled && model.IsWakeOnCriticalMessageAvailable,
+                WakeOnCriticalMessageSeverity = model.WakeOnCriticalMessageSeverity,
                 IsSuppressMulticastFollowUp = model.IsSuppressMulticastFollowUp,
                 IsForceMulticastEnabled = model.IsForceMulticastEnabled,
                 IsSupervisionGetEnabled = model.IsSupervisionGetEnabled,
