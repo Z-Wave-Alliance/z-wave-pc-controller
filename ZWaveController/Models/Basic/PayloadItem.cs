@@ -16,6 +16,8 @@ namespace ZWaveController.Models
         public SecureType SecureType { get; set; }
         //Options:
         public bool IsCrc16Enabled { get; set; }
+        public bool IsWakeOnCriticalMessageEnabled { get; set; }
+        public byte WakeOnCriticalMessageSeverity { get; set; } = 1;
         public bool IsSuppressMulticastFollowUp { get; set; }
         public bool IsForceMulticastEnabled { get; set; }
         public bool IsSupervisionGetEnabled { get; set; }

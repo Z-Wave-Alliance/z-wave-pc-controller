@@ -47,14 +47,16 @@ namespace ZWaveController.Commands
                         ControllerSession.SendSerialApi(i.Data, out _token);
                         break;
                     case OperationType.SendData:
-                        ControllerSession.SendData(i.NodeTag, i.Data, SessionDevice == null ? 0 : SessionDevice.Network.S0MaxBytesPerFrameSize, i.SubstituteFlag, _token, true);
+                        ControllerSession.SendData(i.NodeTag, i.Data, SessionDevice == null ? 0 : SessionDevice.Network.S0MaxBytesPerFrameSize, i.SubstituteFlag, _token, true,
+                            i.WakeOnCriticalMessageSeverity);
                         break;
                     case OperationType.SendMulicastData:
                         ControllerSession.SendData(i.NodeTagArray, i.Data, SessionDevice == null ? 0 : SessionDevice.Network.S0MaxBytesPerFrameSize, i.SubstituteFlag, _token, true);
                         break;
                     case OperationType.RequestData:
                         byte[] expectCommand = { _ccModel.ExpectedCommand.Key, _ccModel.ExpectedCommand.Value };
-                        ControllerSession.RequestData(i.NodeTag, i.Data, ref expectCommand, ControllerSession.ApplicationModel.SendDataSettingsModel.RequestsTimeoutMs, _token);
+                        ControllerSession.RequestData(i.NodeTag, i.Data, ref expectCommand, ControllerSession.ApplicationModel.SendDataSettingsModel.RequestsTimeoutMs, null, _token,
+                            i.WakeOnCriticalMessageSeverity);
                         break;
                     default:
                         break;
@@ -168,13 +170,18 @@ namespace ZWaveController.Commands
                     }
                     else
                     {
+                        // The Notify Command is singlecast only, so it is applied here and not for multicast or broadcast.
+                        // It is added by the WakeOnCriticalMessageManager outside of all other encapsulations, including S2.
+                        byte? wakeOnCriticalMessageSeverity = _ccModel.IsWakeOnCriticalMessageEnabled ?
+                            _ccModel.WakeOnCriticalMessageSeverity : (byte?)null;
                         if (_ccModel.IsExpectCommand && _ccModel.ExpectedCommand.Key != 0)
                         {
 
                             _operationList.Add(new OperationData {
                                 Data = data,
                                 Type = OperationType.RequestData,
-                                NodeTag = (NodeTag)TargetDevice.Clone()
+                                NodeTag = (NodeTag)TargetDevice.Clone(),
+                                WakeOnCriticalMessageSeverity = wakeOnCriticalMessageSeverity
                             });
                         }
                         else
@@ -183,7 +190,8 @@ namespace ZWaveController.Commands
                                 Data = data,
                                 Type = OperationType.SendData,
                                 NodeTag = (NodeTag)TargetDevice.Clone(),
-                                SubstituteFlag = substituteFlag
+                                SubstituteFlag = substituteFlag,
+                                WakeOnCriticalMessageSeverity = wakeOnCriticalMessageSeverity
                             });
                         }
                     }
@@ -205,6 +213,10 @@ namespace ZWaveController.Commands
         public byte[] Data { get; set; }
         public OperationType Type { get; set; }
         public SubstituteFlags SubstituteFlag { get; set; }
+        /// <summary>
+        /// Severity of the Wake On Critical Message Notify Command, or null to send without it.
+        /// </summary>
+        public byte? WakeOnCriticalMessageSeverity { get; set; }
     }
 
     public enum OperationType

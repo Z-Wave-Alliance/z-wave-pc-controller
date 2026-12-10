@@ -46,10 +46,16 @@ namespace ZWaveController.Interfaces
         void Cancel(NodeTag cancelNode, ActionToken token);
         ActionResult SendData(NodeTag node, byte[] txData, ActionToken token);
         ActionResult SendData(NodeTag name, byte[] txData, TransmitOptions txOptions, ActionToken token);
-        ActionResult SendData(NodeTag node, byte[] data, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false);
+        /// <param name="wakeOnCriticalMessageSeverity">severity of the Wake On Critical Message Notify Command the frame is
+        /// sent in, or null to send it without</param>
+        ActionResult SendData(NodeTag node, byte[] data, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false,
+            byte? wakeOnCriticalMessageSeverity = null);
         ActionResult SendData(NodeTag[] nodes, byte[] data, int maxBytesPerFrame, SubstituteFlags substituteFlag, ActionToken token, bool isMultiChanelProcessed = false);
         ActionResult RequestData(NodeTag name, byte[] txData, ref byte[] rxData, int timeoutMs, ActionToken token);
-        ActionResult RequestData(NodeTag name, byte[] txData, ref byte[] rxData, int timeoutMs, Action SendDataSubstituteCallback, ActionToken token);
+        /// <param name="wakeOnCriticalMessageSeverity">severity of the Wake On Critical Message Notify Command the request is
+        /// sent in, or null to send it without</param>
+        ActionResult RequestData(NodeTag name, byte[] txData, ref byte[] rxData, int timeoutMs, Action SendDataSubstituteCallback, ActionToken token,
+            byte? wakeOnCriticalMessageSeverity = null);
         void SendSerialApi(byte[] data, out ActionToken mToken);
         void SetNodeInformation(DeviceOptions deviceOptions, byte generic, byte specific, byte[] commandClasses, out ActionToken token);
         void SetNodeInformation(out ActionToken token);
