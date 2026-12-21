@@ -89,5 +89,23 @@ namespace ZWaveController.Services
             ret.Remove(COMMAND_CLASS_WAKE_UP_V2.ID);
             return ret.ToArray();
         }
+
+        public byte[] PlaceSecurityCommandClasses(byte[] commandClasses, bool hasSecurity0, bool hasSecurity2)
+        {
+            List<byte> ret = commandClasses.Where(x => x != COMMAND_CLASS_SECURITY.ID && x != COMMAND_CLASS_SECURITY_2.ID).ToList();
+            int markIndex = ret.IndexOf(COMMAND_CLASS_MARK.ID);
+            int index = markIndex < 0 ? ret.Count : markIndex;
+            if (hasSecurity2)
+            {
+                ret.Insert(index, COMMAND_CLASS_SECURITY_2.ID);
+            }
+
+            if (hasSecurity0)
+            {
+                ret.Insert(index, COMMAND_CLASS_SECURITY.ID);
+            }
+
+            return ret.ToArray();
+        }
     }
 }
